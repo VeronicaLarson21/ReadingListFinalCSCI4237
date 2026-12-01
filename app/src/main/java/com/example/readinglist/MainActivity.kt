@@ -19,29 +19,73 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ReadingListTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+
             }
         }
     }
 }
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
 @Preview(showBackground = true)
 @Composable
-fun GreetingPreview() {
+fun TestPreview() {
     ReadingListTheme {
-        Greeting("Android")
+
     }
 }
+//Login
+@Composable
+fun LoginScreen(){}
+
+@Composable
+fun LoginChild(){}
+
+//Main screen where you navigate from
+@Composable
+fun MainScreen(){}
+
+@Composable
+fun MainChild(){}
+
+//Log books
+@Composable
+fun LogBookScreen(){}
+
+@Composable
+fun LogBookChild(){}
+
+//Add books to TBR list
+@Composable
+fun AddToTBRScreen(){}
+
+@Composable
+fun AddToTBRChild(){}
+
+//Import data from a CSV file
+@Composable
+fun ImportDataScreen(){}
+
+@Composable
+fun ImportDataChild(){}
+
+//Scan barcode
+@Composable
+fun BarcodeScreen(){}
+
+@Composable
+fun BarcodeChild(){}
+
+//View TBR list
+@Composable
+fun ViewTBRScreen(){}
+
+@Composable
+fun ViewTBRChild(){}
+
+//View logged books
+@Composable
+fun ViewLoggedScreen(){}
+
+@Composable
+fun ViewLoggedChild(){}
+
+
