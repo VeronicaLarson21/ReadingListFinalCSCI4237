@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -226,6 +227,12 @@ fun LoginChild(
             }
             ) { Text("Register", fontSize = 35.sp) }
         }
+        //REMOVE AT END
+        Row(){
+            Button(onClick={onLoginClick()}){
+                Text("Lazy Dev Button")
+            }
+        }
     }
 }
 @Composable
@@ -340,51 +347,156 @@ fun MainScreen(
     onViewLogClick: () -> Unit,
     onBarcodeClick: () -> Unit,
     onImportDataClick: () -> Unit
-){}
+){
+    MainChild(onAddTBRClick,
+    onLogClick,
+    onViewTBRClick,
+    onViewLogClick,
+    onBarcodeClick,
+    onImportDataClick)
+}
 
 @Composable
-fun MainChild(){}
+fun MainChild(
+    onAddTBRClick: () -> Unit,
+    onLogClick: () -> Unit,
+    onViewTBRClick: () -> Unit,
+    onViewLogClick: () -> Unit,
+    onBarcodeClick: () -> Unit,
+    onImportDataClick: () -> Unit
+){
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(){
+            // TEXT MUST BE TRANSLATED
+            Text("Welcome to your reading destination!",style = MaterialTheme.typography.headlineMedium)
+        }
+        Row() {
+            Column() {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Button(onClick = onLogClick) {
+                        // TEXT MUST BE TRANSLATED
+                        Text("Log a Book")
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Button(onClick = onViewLogClick) {
+                        // TEXT MUST BE TRANSLATED
+                        Text("View Your Log")
+                    }
+                }
+                Row(
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                Button(onClick = onBarcodeClick) {
+                    // TEXT MUST BE TRANSLATED
+                    Text("Scan a Barcode")
+                }
+            }
+            }
+            Column() {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Button(onClick = onAddTBRClick) {
+                        // TEXT MUST BE TRANSLATED
+                        Text("Add a Book To Your TBR")
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Button(onClick = onViewTBRClick) {
+                        // TEXT MUST BE TRANSLATED
+                        Text("View Your TBR List")
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Button(onClick = onImportDataClick) {
+                        // TEXT MUST BE TRANSLATED
+                        Text("Import Data")
+                    }
+                }
+            }
+        }
+    }
+
+}
 
 //Log books
 @Composable
-fun LogBookScreen(){}
+fun LogBookScreen(){
+    LogBookChild()
+}
 
 @Composable
-fun LogBookChild(){}
+fun LogBookChild(){
+    Text("Welcome to your reading destination!",style = MaterialTheme.typography.headlineMedium)
+}
 
 //Add books to TBR list
 @Composable
-fun AddToTBRScreen(){}
+fun AddToTBRScreen(){
+    AddToTBRChild()
+}
 
 @Composable
-fun AddToTBRChild(){}
+fun AddToTBRChild(){
+    Text("Welcome to your reading destination!",style = MaterialTheme.typography.headlineMedium)
+}
 
 //Import data from a CSV file
 @Composable
-fun ImportDataScreen(){}
+fun ImportDataScreen(){
+    ImportDataChild()
+}
 
 @Composable
-fun ImportDataChild(){}
+fun ImportDataChild(){
+    Text("Welcome to your reading destination!",style = MaterialTheme.typography.headlineMedium)
+}
 
 //Scan barcode
 @Composable
-fun BarcodeScreen(){}
+fun BarcodeScreen(){
+    BarcodeChild()
+}
 
 @Composable
-fun BarcodeChild(){}
+fun BarcodeChild(){
+    Text("Welcome to your reading destination!",style = MaterialTheme.typography.headlineMedium)
+}
 
 //View TBR list
 @Composable
-fun ViewTBRScreen(){}
+fun ViewTBRScreen(){
+    ViewTBRChild()
+}
 
 @Composable
-fun ViewTBRChild(){}
+fun ViewTBRChild(){
+}
 
 //View logged books
 @Composable
-fun ViewLoggedScreen(){}
+fun ViewLoggedScreen(){
+    ViewLoggedChild()
+}
 
 @Composable
-fun ViewLoggedChild(){}
+fun ViewLoggedChild(){
+    Text("Welcome to your reading destination!",style = MaterialTheme.typography.headlineMedium)
+}
 
 
