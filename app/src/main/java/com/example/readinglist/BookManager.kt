@@ -38,6 +38,70 @@ data class LoggedBook (
     val dateFinished: LocalDate
 )
 
+//firebase needs models w/ default constructors
+
+data class BookDB(
+    val title: String = "",
+    val author: String = "",
+    val genre: String = "",
+    val length: Int = 0,
+    val description: String = "",
+    val cover: String = ""
+)
+
+//Date finished is a string
+data class LoggedBookDB(
+    val book: BookDB = BookDB(),
+    val rating: Double = 0.0,
+    val notes: String = "",
+    val dateFinished: String = ""
+)
+
+fun Book.toDB() = BookDB(title, author, genre, length, description, cover)
+fun BookDB.toBook() = Book(title, author, genre, length, description, cover)
+
+fun LoggedBook.toDB() = LoggedBookDB(book.toDB(), rating, notes, dateFinished.toString())
+fun LoggedBookDB.toLoggedBook() = LoggedBook(
+    book = book.toBook(),
+    rating = rating,
+    notes = notes,
+    dateFinished = runCatching { LocalDate.parse(dateFinished) }.getOrDefault(LocalDate.now())
+)
+
+//makes it easier to track inputs
+
+data class BookInput(
+    val title: String = "",
+    val author: String = "",
+    val genre: String = "",
+    val length: String = "",
+    val description: String = "",
+    val cover: String = ""
+) {
+    val isValid: Boolean
+        get() = title.isNotBlank() && author.isNotBlank() && length.toIntOrNull() != null
+
+    fun toBook() = Book(
+        title.trim(), author.trim(), genre.trim(),
+        length.toInt(), description.trim(), cover.trim()
+    )
+}
+
+data class LoggedBookInput(
+    val book: BookInput = BookInput(),
+    val rating: String = "",
+    val notes: String = "",
+    val dateFinished: String = LocalDate.now().toString()
+) {
+    val parsedRating: Double? get() = rating.toDoubleOrNull()?.takeIf { it in 0.0..5.0 }
+    val parsedDate: LocalDate? get() = runCatching { LocalDate.parse(dateFinished) }.getOrNull()
+
+    val isValid: Boolean
+        get() = book.isValid && parsedRating != null && parsedDate != null
+
+    fun toLoggedBook() = LoggedBook(book.toBook(), parsedRating!!, notes.trim(), parsedDate!!)
+}
+
 @Composable
 fun BookCard(
     book: Book,
