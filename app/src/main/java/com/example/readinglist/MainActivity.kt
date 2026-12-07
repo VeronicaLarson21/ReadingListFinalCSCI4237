@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,7 +33,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -49,14 +49,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.readinglist.ui.theme.ReadingListTheme
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
@@ -131,7 +132,18 @@ fun AppNavigationScreen() {
         }
 
         composable("barcodeScan"){
-            BarcodeScreen()
+            BarcodeScreen(
+                onChangeInput = { q ->
+                    navController.navigate("changeAPIOutputScreen/${Uri.encode(q)}")
+                }
+            )
+        }
+        composable(
+            "changeAPIOutputScreen/{isbn}",
+            arguments = listOf(navArgument("isbn"){type =NavType.StringType})
+        ){ entry ->
+            val isbn = entry.arguments?.getString("isbn".orEmpty())
+            ChangeAPIOutputScreen(isbn,{navController.navigate("barcodeScan")})
         }
 
     }
@@ -595,12 +607,15 @@ private fun launchScanner(
 
 //Scan barcode
 @Composable
-fun BarcodeScreen(){
+fun BarcodeScreen(
+    onChangeInput: (String) -> Unit
+){
     val context = LocalContext.current
     var isbn by rememberSaveable { mutableStateOf<String?>(null) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
 
 
+    fun changeISBN(){ isbn = null}
     val current = isbn
     if (current == null) {
         BarcodeChild(
@@ -618,7 +633,8 @@ fun BarcodeScreen(){
     } else {
         ISBNUseScreen(
             isbn = current,
-            onScanAgain = { isbn = null }
+            ::changeISBN,
+            onChangeInput
         )
     }
 }
@@ -651,16 +667,19 @@ sealed interface LookupState {
 @Composable
 fun ISBNUseScreen(
     isbn: String,
-    onScanAgain: () -> Unit
+    changeISBN: () -> Unit,
+    onChangeBeforeScan: (String) -> Unit
 ) {
     var state by remember(isbn) { mutableStateOf<LookupState>(LookupState.Loading) }
-    var bookManager = remember { BookManager() }
-
+    val bookManager = remember { BookManager() }
+    val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
+    var output = Book("","","",0,"","")
     LaunchedEffect(isbn) {
         state = LookupState.Loading
         state = try {
             bookManager.retrieveISBN(isbn)
-                ?.let { LookupState.Found(it) }
+                .let { LookupState.Found(it) }
                 ?: LookupState.NotFound
         } catch (e: CancellationException) {
             throw e   // don't swallow cancellation
@@ -668,11 +687,25 @@ fun ISBNUseScreen(
             LookupState.Error
         }
     }
+    fun changeOutput(x: Book){
+        output = x
+    }
+    fun onScanAgainNoChange(){
+        scope.launch {
+            runCatching { BookRepository.addToTbr(output) }
+                .onSuccess { error = null }
+                .onFailure { error = it.message }
+        }
+        changeISBN()
+
+    }
 
     ISBNUseChild(
         isbn = isbn,
         state = state,
-        onScanAgain = onScanAgain
+        onScanAgain = ::onScanAgainNoChange,
+        onChangeBeforeScan = { onChangeBeforeScan(isbn) },
+        ::changeOutput
     )
 }
 
@@ -680,7 +713,9 @@ fun ISBNUseScreen(
 fun ISBNUseChild(
     isbn: String,
     state: LookupState,
-    onScanAgain: () -> Unit
+    onScanAgain: () -> Unit,
+    onChangeBeforeScan: () -> Unit,
+    changeOutput: (Book) -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -690,6 +725,7 @@ fun ISBNUseChild(
         when (state) {
             LookupState.Loading -> CircularProgressIndicator()
             is LookupState.Found -> {
+                changeOutput(state.output)
                 BookCard(state.output)
             }
             LookupState.NotFound -> Text("No book found for $isbn")
@@ -698,8 +734,87 @@ fun ISBNUseChild(
         Text(isbn)
 
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onScanAgain) { Text("Scan another") }
+        Button(onClick = onScanAgain) { Text("Add to TBR and Scan Another") }
+        Button(onClick = onChangeBeforeScan) { Text("Modify Book Info") }
     }
+}
+
+@Composable
+fun ChangeAPIOutputScreen(isbn: String?,moveToScan: ()-> Unit){
+    var state by remember(isbn) { mutableStateOf<LookupState>(LookupState.Loading) }
+    val bookManager = remember { BookManager() }
+    var output by remember { mutableStateOf(Book("","","",0,"","")) }
+    val scope = rememberCoroutineScope()
+    var input by remember { mutableStateOf(BookInput()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(isbn) {
+        state = LookupState.Loading
+        state = try {
+            val book = bookManager.retrieveISBN(isbn)
+            input = book.toInput()
+            LookupState.Found(book)
+        } catch (e: CancellationException) {
+            throw e   // don't swallow cancellation
+        } catch (e: Exception) {
+            LookupState.Error
+        }
+    }
+
+
+    ChangeAPIOutputChild(
+        isbn,
+        state,
+        input = input,
+        onInputChange = { input = it },
+        error = error,
+        onSubmit = {
+            scope.launch {
+                runCatching { BookRepository.addToTbr(input.toBook()) }
+                    .onSuccess { moveToScan() }
+                    .onFailure { error = it.message }
+            }
+        }
+    )
+}
+
+@Composable
+fun ChangeAPIOutputChild(
+    isbn: String?,
+    state: LookupState,
+    input: BookInput,
+    onInputChange: (BookInput) -> Unit,
+    error: String?,
+    onSubmit: () -> Unit
+){
+    when (state) {
+        LookupState.Loading -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        }
+        LookupState.NotFound -> Text("No book found for $isbn", Modifier.padding(16.dp))
+        LookupState.Error -> Text("Lookup failed", Modifier.padding(16.dp))
+        is LookupState.Found -> {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Check the details before adding", style = MaterialTheme.typography.titleMedium)
+                BookFields(input, onInputChange)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Button(
+                    onClick = onSubmit,
+                    enabled = input.isValid,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Add to TBR") }
+            }
+        }
+
+    }
+
+
+
+
 }
 
 //View TBR list
@@ -767,14 +882,18 @@ fun BookFields(
     onInputChange: (BookInput) -> Unit
 ) {
     val fill = Modifier.fillMaxWidth()
-    OutlinedTextField(
-        input.title, { onInputChange(input.copy(title = it)) },
-        label = { Text("Title") }, modifier = fill
-    )
-    OutlinedTextField(
-        input.author, { onInputChange(input.copy(author = it)) },
-        label = { Text("Author") }, modifier = fill
-    )
+    input.title?.let {
+        OutlinedTextField(
+            it, { onInputChange(input.copy(title = it)) },
+            label = { Text("Title") }, modifier = fill
+        )
+    }
+    input.author?.let {
+        OutlinedTextField(
+            it, { onInputChange(input.copy(author = it)) },
+            label = { Text("Author") }, modifier = fill
+        )
+    }
     OutlinedTextField(
         input.genre, { onInputChange(input.copy(genre = it)) },
         label = { Text("Genre") }, modifier = fill

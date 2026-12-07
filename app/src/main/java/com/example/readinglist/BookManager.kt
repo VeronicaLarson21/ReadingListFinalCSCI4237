@@ -37,7 +37,7 @@ class BookManager {
         okHttpClient=builder.build()
     }
     suspend fun retrieveISBN(
-        isbn: String
+        isbn: String?
     ): Book = withContext(Dispatchers.IO)
     {
         var title: String? = ""
@@ -121,6 +121,15 @@ data class LoggedBookDB(
 fun Book.toDB() = BookDB(title, author, genre, length, description, cover)
 fun BookDB.toBook() = Book(title, author, genre, length, description, cover)
 
+fun Book.toInput() = BookInput(
+    title = title,
+    author = author,
+    genre = genre,
+    length = if (length > 0) length.toString() else "",  // blank instead of "0" so it's obvious it needs filling in
+    description = description,
+    cover = cover
+)
+
 fun LoggedBook.toDB() = LoggedBookDB(book.toDB(), rating, notes, dateFinished.toString())
 fun LoggedBookDB.toLoggedBook() = LoggedBook(
     book = book.toBook(),
@@ -132,18 +141,18 @@ fun LoggedBookDB.toLoggedBook() = LoggedBook(
 //makes it easier to track inputs
 
 data class BookInput(
-    val title: String = "",
-    val author: String = "",
+    val title: String? = "",
+    val author: String? = "",
     val genre: String = "",
     val length: String = "",
     val description: String = "",
     val cover: String = ""
 ) {
     val isValid: Boolean
-        get() = title.isNotBlank() && author.isNotBlank() && length.toIntOrNull() != null
+        get() = title?.isNotBlank() == true && author?.isNotBlank() == true && length.toIntOrNull() != null
 
     fun toBook() = Book(
-        title.trim(), author.trim(), genre.trim(),
+        title?.trim(), author?.trim(), genre.trim(),
         length.toInt(), description.trim(), cover.trim()
     )
 }
