@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,9 +57,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.readinglist.ui.theme.ReadingListTheme
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -563,15 +568,138 @@ fun ImportDataChild(){
     Text("Welcome to your reading destination!",style = MaterialTheme.typography.headlineMedium)
 }
 
+private fun launchScanner(
+    context: Context,
+    onIsbn: (String) -> Unit,
+    onNotIsbn: () -> Unit,
+    onError: () -> Unit
+) {
+    val options = GmsBarcodeScannerOptions.Builder()
+        .setBarcodeFormats(Barcode.FORMAT_EAN_13)
+        .enableAutoZoom()
+        .build()
+
+    GmsBarcodeScanning.getClient(context, options)
+        .startScan()
+        .addOnSuccessListener { barcode ->
+            val value = barcode.rawValue
+            if (value != null && (value.startsWith("978") || value.startsWith("979"))) {
+                onIsbn(value)
+            } else {
+                onNotIsbn()
+            }
+        }
+        .addOnFailureListener { onError() }
+    // no cancel listener needed: the user backing out just leaves you on the scan screen
+}
+
 //Scan barcode
 @Composable
 fun BarcodeScreen(){
-    BarcodeChild()
+    val context = LocalContext.current
+    var isbn by rememberSaveable { mutableStateOf<String?>(null) }
+    var message by rememberSaveable { mutableStateOf<String?>(null) }
+
+
+    val current = isbn
+    if (current == null) {
+        BarcodeChild(
+            message = message,
+            onScanClick = {
+                message = null
+                launchScanner(
+                    context = context,
+                    onIsbn = { isbn = it },
+                    onNotIsbn = { message = "That doesn't look like a book barcode" },
+                    onError = { message = "Scan failed, try again" }
+                )
+            }
+        )
+    } else {
+        ISBNUseScreen(
+            isbn = current,
+            onScanAgain = { isbn = null }
+        )
+    }
 }
 
 @Composable
-fun BarcodeChild(){
-    Text("Welcome to your reading destination!",style = MaterialTheme.typography.headlineMedium)
+fun BarcodeChild(
+    message: String?,
+    onScanClick: () -> Unit
+){
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Button(onClick = onScanClick) { Text("Scan a book") }
+        if (message != null) {
+            Spacer(Modifier.height(16.dp))
+            Text(message, color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+sealed interface LookupState {
+    data object Loading : LookupState
+    data class Found(val book: Book) : LookupState
+    data object NotFound : LookupState
+    data object Error : LookupState
+}
+
+@Composable
+fun ISBNUseScreen(
+    isbn: String,
+    onScanAgain: () -> Unit
+) {
+    var state by remember(isbn) { mutableStateOf<LookupState>(LookupState.Loading) }
+
+//    LaunchedEffect(isbn) {
+//        state = LookupState.Loading
+//        state = try {
+//            repository.lookup(isbn)
+//                ?.let { LookupState.Found(it) }
+//                ?: LookupState.NotFound
+//        } catch (e: CancellationException) {
+//            throw e   // don't swallow cancellation
+//        } catch (e: Exception) {
+//            LookupState.Error
+//        }
+//    }
+
+    ISBNUseChild(
+        isbn = isbn,
+        state = state,
+        onScanAgain = onScanAgain
+    )
+}
+
+@Composable
+fun ISBNUseChild(
+    isbn: String,
+    state: LookupState,
+    onScanAgain: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+//        when (state) {
+//            LookupState.Loading -> CircularProgressIndicator()
+//            is LookupState.Found -> {
+//                Text(state.book.title, style = MaterialTheme.typography.headlineSmall)
+//                // author, cover, etc.
+//            }
+//            LookupState.NotFound -> Text("No book found for $isbn")
+//            LookupState.Error -> Text("Lookup failed")
+//        }
+        Text(isbn)
+
+        Spacer(Modifier.height(24.dp))
+        Button(onClick = onScanAgain) { Text("Scan another") }
+    }
 }
 
 //View TBR list
