@@ -13,19 +13,80 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.logging.HttpLoggingInterceptor
+import org.json.JSONObject
 import java.time.LocalDate
 
 
 class BookManager {
+    val okHttpClient: OkHttpClient
+
+    init{
+        val builder=OkHttpClient.Builder()
+        val loggingInterceptor= HttpLoggingInterceptor()
+        loggingInterceptor.level= HttpLoggingInterceptor.Level.BODY
+        builder.addInterceptor(loggingInterceptor)
+        okHttpClient=builder.build()
+    }
+    suspend fun retrieveISBN(
+        isbn: String
+    ): Book = withContext(Dispatchers.IO)
+    {
+        var title: String? = ""
+        var author: String? = ""
+        var length: Int? = 0
+        var cover: String = ""
+        var coverKey: String? = ""
+        val dummyOutput = Book("","","",0,"","")
+        val requestInit= Request.Builder()
+            .url(url = "https://openlibrary.org/isbn/$isbn.json")
+            .get()
+            .build()
+
+        val responseInit: Response =okHttpClient.newCall(requestInit).execute()
+        val responseInitBody= responseInit.body.string()
+        if (responseInit.isSuccessful && !responseInitBody.isNullOrEmpty()){
+            val jsonInit= JSONObject(responseInitBody)
+            val authorKey = jsonInit.optJSONArray("authors")?.optJSONObject(0)?.optString("key")
+            val requestAuthor= Request.Builder()
+                .url(url = "https://openlibrary.org$authorKey.json")
+                .get()
+                .build()
+            val responseAuthor: Response = okHttpClient.newCall(requestAuthor).execute()
+            val responseAuthorBody = responseAuthor.body.string()
+            if(responseAuthor.isSuccessful && !responseAuthorBody.isNullOrEmpty()) {
+                val jsonAuthor = JSONObject(responseAuthorBody)
+                author=jsonAuthor.optString("personal_name").ifEmpty{jsonAuthor.optString("name")}
+            }
+
+            title=jsonInit.optString("title").ifEmpty { jsonInit.optString("work_title") }
+
+            length = jsonInit.optInt("number_of_pages")
+            coverKey = jsonInit.optJSONArray("covers")?.optString(0)
+            cover = "https://covers.openlibrary.org/b/id/$coverKey-L.jpg"
+
+            val output = Book(title, author, "", length, "", cover)
+
+
+
+            return@withContext output
+        }else{
+            return@withContext dummyOutput
+        }
+    }
 }
 
 data class Book (
-    val title: String,
-    val author: String,
+    val title: String?,
+    val author: String?,
     val genre: String,
     val length: Int,
     val description: String,
@@ -41,8 +102,8 @@ data class LoggedBook (
 //firebase needs models w/ default constructors
 
 data class BookDB(
-    val title: String = "",
-    val author: String = "",
+    val title: String? = "",
+    val author: String? = "",
     val genre: String = "",
     val length: Int = 0,
     val description: String = "",
@@ -130,16 +191,20 @@ fun BookCard(
                     )
                 }
                 if(book.title != "null") {
-                    Text(
-                        text = book.title,
-                        fontSize = 20.sp
-                    )
+                    book.title?.let {
+                        Text(
+                            text = it,
+                            fontSize = 20.sp
+                        )
+                    }
                 }
                 if(book.author != "null") {
-                    Text(
-                        text = book.author,
-                        fontSize = 15.sp
-                    )
+                    book.author?.let {
+                        Text(
+                            text = it,
+                            fontSize = 15.sp
+                        )
+                    }
                 }
                 if(book.genre != "null") {
                     Text(
@@ -192,16 +257,20 @@ fun LoggedBookCard(
                     )
                 }
                 if(loggedbook.book.title != "null") {
-                    Text(
-                        text = loggedbook.book.title,
-                        fontSize = 20.sp
-                    )
+                    loggedbook.book.title?.let {
+                        Text(
+                            text = it,
+                            fontSize = 20.sp
+                        )
+                    }
                 }
                 if(loggedbook.book.author != "null") {
-                    Text(
-                        text = loggedbook.book.author,
-                        fontSize = 15.sp
-                    )
+                    loggedbook.book.author?.let {
+                        Text(
+                            text = it,
+                            fontSize = 15.sp
+                        )
+                    }
                 }
                 if(loggedbook.book.genre != "null") {
                     Text(

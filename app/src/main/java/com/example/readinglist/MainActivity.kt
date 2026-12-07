@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -590,7 +591,6 @@ private fun launchScanner(
             }
         }
         .addOnFailureListener { onError() }
-    // no cancel listener needed: the user backing out just leaves you on the scan screen
 }
 
 //Scan barcode
@@ -643,7 +643,7 @@ fun BarcodeChild(
 
 sealed interface LookupState {
     data object Loading : LookupState
-    data class Found(val book: Book) : LookupState
+    data class Found(val output: Book) : LookupState
     data object NotFound : LookupState
     data object Error : LookupState
 }
@@ -654,19 +654,20 @@ fun ISBNUseScreen(
     onScanAgain: () -> Unit
 ) {
     var state by remember(isbn) { mutableStateOf<LookupState>(LookupState.Loading) }
+    var bookManager = remember { BookManager() }
 
-//    LaunchedEffect(isbn) {
-//        state = LookupState.Loading
-//        state = try {
-//            repository.lookup(isbn)
-//                ?.let { LookupState.Found(it) }
-//                ?: LookupState.NotFound
-//        } catch (e: CancellationException) {
-//            throw e   // don't swallow cancellation
-//        } catch (e: Exception) {
-//            LookupState.Error
-//        }
-//    }
+    LaunchedEffect(isbn) {
+        state = LookupState.Loading
+        state = try {
+            bookManager.retrieveISBN(isbn)
+                ?.let { LookupState.Found(it) }
+                ?: LookupState.NotFound
+        } catch (e: CancellationException) {
+            throw e   // don't swallow cancellation
+        } catch (e: Exception) {
+            LookupState.Error
+        }
+    }
 
     ISBNUseChild(
         isbn = isbn,
@@ -686,15 +687,14 @@ fun ISBNUseChild(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-//        when (state) {
-//            LookupState.Loading -> CircularProgressIndicator()
-//            is LookupState.Found -> {
-//                Text(state.book.title, style = MaterialTheme.typography.headlineSmall)
-//                // author, cover, etc.
-//            }
-//            LookupState.NotFound -> Text("No book found for $isbn")
-//            LookupState.Error -> Text("Lookup failed")
-//        }
+        when (state) {
+            LookupState.Loading -> CircularProgressIndicator()
+            is LookupState.Found -> {
+                BookCard(state.output)
+            }
+            LookupState.NotFound -> Text("No book found for $isbn")
+            LookupState.Error -> Text("Lookup failed")
+        }
         Text(isbn)
 
         Spacer(Modifier.height(24.dp))
