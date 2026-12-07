@@ -115,6 +115,7 @@ fun AppNavigationScreen() {
             AddToTBRScreen()
         }
 
+
         composable("addLog"){
             LogBookScreen()
         }
@@ -154,10 +155,13 @@ fun LoginScreen(
     onLoginClick: () -> Unit,
     onSignUpClick: () -> Unit
 ){
-    val emailState = rememberTextFieldState()
-    val passwordState = rememberTextFieldState()
+
     val context = LocalContext.current
     val prefs = remember {context.getSharedPreferences("savedVals",Context.MODE_PRIVATE)}
+    val usrname = prefs.getString("username","") ?: ""
+    val password = prefs.getString("password","") ?: ""
+    val emailState = rememberTextFieldState(usrname)
+    val passwordState = rememberTextFieldState(password)
     var isLoading by remember {mutableStateOf(false)}
     val scope = rememberCoroutineScope()
     val isFormValid = emailState.text.toString().isNotBlank() && emailState.text.toString().isNotBlank() && !isLoading
@@ -234,7 +238,6 @@ fun LoginChild(
                     try{
                         val cleanEmail = emailState.text.toString().trim()
                         AuthRepository.login(cleanEmail,passwordState.text.toString())
-                        prefs.edit{putString("username", cleanEmail)}
                         onLoginClick()
                     } catch(e: Exception){
                         throw e
@@ -271,17 +274,19 @@ fun SignUpScreen(
 ){
     val emailState = rememberTextFieldState()
     val passwordState = rememberTextFieldState()
+    val confirmPasswordState = rememberTextFieldState()
     val context = LocalContext.current
     val prefs = remember {context.getSharedPreferences("savedVals",Context.MODE_PRIVATE)}
     var isLoading by remember {mutableStateOf(false)}
     val scope = rememberCoroutineScope()
-    val isFormValid = emailState.text.toString().isNotBlank() && emailState.text.toString().isNotBlank() && !isLoading
+    val confirmPass = passwordState.text.toString() == confirmPasswordState.text.toString()
+    val isFormValid = emailState.text.toString().isNotBlank() && passwordState.text.toString().isNotBlank() && !isLoading && confirmPass
 
     fun loadUpdate(x: Boolean){
         isLoading = x
     }
 
-    SignUpChild(onSignUpClick,emailState,passwordState,isLoading,::loadUpdate,scope,prefs,isFormValid)
+    SignUpChild(onSignUpClick,emailState,passwordState,confirmPasswordState,isLoading,::loadUpdate,scope,prefs,isFormValid)
 }
 
 @Composable
@@ -289,6 +294,7 @@ fun SignUpChild(
     onSignUpClick: () -> Unit,
     emailState: TextFieldState,
     passwordState: TextFieldState,
+    confirmPasswordState: TextFieldState,
     isLoading: Boolean,
     loadingUpdate: (Boolean) -> Unit,
     scope: CoroutineScope,
@@ -335,7 +341,29 @@ fun SignUpChild(
                         interactionSource = remember {MutableInteractionSource()},
                         label = { Text("Enter Password") },
                         colors = TextFieldDefaults.colors(),
-                        contentPadding = TextFieldDefaults.contentPaddingWithoutLabel()
+                        contentPadding = TextFieldDefaults.contentPaddingWithoutLabel(),
+                    )
+                }
+            )
+        }
+        Row {
+            // TEXT MUST BE TRANSLATED
+            BasicSecureTextField(
+                state = confirmPasswordState,
+                textObfuscationMode = TextObfuscationMode.RevealLastTyped,
+                modifier = Modifier
+                    .padding(6.dp),
+                decorator = { innerTextField ->
+                    TextFieldDefaults.DecorationBox(
+                        value = confirmPasswordState.text.toString(),
+                        innerTextField = innerTextField,
+                        enabled = !isLoading,
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        interactionSource = remember {MutableInteractionSource()},
+                        label = { Text("Confirm Password") },
+                        colors = TextFieldDefaults.colors(),
+                        contentPadding = TextFieldDefaults.contentPaddingWithoutLabel(),
                     )
                 }
             )
@@ -349,6 +377,7 @@ fun SignUpChild(
                         val cleanEmail = emailState.text.toString().trim()
                         AuthRepository.register(cleanEmail,passwordState.text.toString())
                         prefs.edit{putString("username", cleanEmail)}
+                        prefs.edit{putString("password",passwordState.text.toString())}
                         onSignUpClick()
                     } catch(e: Exception){
                         throw e
@@ -529,7 +558,8 @@ fun LogBookChild(
 
 //Add books to TBR list
 @Composable
-fun AddToTBRScreen(){
+fun AddToTBRScreen(
+){
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf(BookInput()) }
     var error by remember { mutableStateOf<String?>(null) }
