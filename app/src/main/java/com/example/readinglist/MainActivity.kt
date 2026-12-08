@@ -5,8 +5,10 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +33,9 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -47,6 +51,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -63,8 +70,10 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 class MainActivity : ComponentActivity() {
@@ -192,7 +201,7 @@ fun LoginChild(
         horizontalAlignment = Alignment.CenterHorizontally) {
         Row() {
             // TEXT MUST BE TRANSLATED
-            Text("Login", fontSize = 40.sp)
+            Text(stringResource(R.string.login_title), fontSize = 40.sp)
         }
         Row() {
             Spacer(modifier = Modifier.height(20.dp))
@@ -202,7 +211,7 @@ fun LoginChild(
             TextField(
                 modifier = Modifier.padding(10.dp),
                 state = emailState,
-                placeholder = { Text("Enter Email") }
+                placeholder = { Text(stringResource(R.string.enter_email)) }
             )
         }
         Row() {
@@ -223,7 +232,7 @@ fun LoginChild(
                         singleLine = true,
                         visualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
                         interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                        label = { Text("Enter Password") },
+                        label = { Text(stringResource(R.string.enter_password)) },
                         colors = TextFieldDefaults.colors(),
                         contentPadding = TextFieldDefaults.contentPaddingWithoutLabel()
                     )
@@ -246,7 +255,7 @@ fun LoginChild(
                     }
                 }
             }, enabled = isFormValid, modifier = Modifier.fillMaxWidth()
-            ) { Text("Login", fontSize = 35.sp) }
+            ) { Text(stringResource(R.string.login_button), fontSize = 35.sp) }
         }
         Row(){
             if(isLoading){
@@ -258,7 +267,7 @@ fun LoginChild(
             Button(onClick = {
                 onSignUpClick()
             }
-            ) { Text("Register", fontSize = 35.sp) }
+            ) { Text(stringResource(R.string.register), fontSize = 35.sp) }
         }
         //REMOVE AT END
         Row(){
@@ -307,7 +316,7 @@ fun SignUpChild(
         horizontalAlignment = Alignment.CenterHorizontally) {
         Row() {
             // TEXT MUST BE TRANSLATED
-            Text("Login", fontSize = 40.sp)
+            Text(stringResource(R.string.register_title), fontSize = 40.sp)
         }
         Row() {
             Spacer(modifier = Modifier.height(20.dp))
@@ -317,7 +326,7 @@ fun SignUpChild(
             TextField(
                 modifier = Modifier.padding(10.dp),
                 state = emailState,
-                placeholder = { Text("Enter Email") },
+                placeholder = { Text(stringResource(R.string.enter_email)) },
                 enabled = !isLoading
             )
         }
@@ -339,7 +348,7 @@ fun SignUpChild(
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         interactionSource = remember {MutableInteractionSource()},
-                        label = { Text("Enter Password") },
+                        label = { Text(stringResource(R.string.enter_password)) },
                         colors = TextFieldDefaults.colors(),
                         contentPadding = TextFieldDefaults.contentPaddingWithoutLabel(),
                     )
@@ -361,7 +370,7 @@ fun SignUpChild(
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         interactionSource = remember {MutableInteractionSource()},
-                        label = { Text("Confirm Password") },
+                        label = { Text(stringResource(R.string.confirm_password)) },
                         colors = TextFieldDefaults.colors(),
                         contentPadding = TextFieldDefaults.contentPaddingWithoutLabel(),
                     )
@@ -386,7 +395,7 @@ fun SignUpChild(
                     }
                 }
             }, enabled = isFormValid, modifier = Modifier.fillMaxWidth()
-            ) { Text("Register and return to login", fontSize = 35.sp) }
+            ) { Text(stringResource(R.string.register_and_return), fontSize = 35.sp) }
         }
         Row(){
             if(isLoading){
@@ -433,7 +442,7 @@ fun MainChild(
     ) {
         Row(){
             // TEXT MUST BE TRANSLATED
-            Text("Welcome to your reading destination!",style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.welcome_message),style = MaterialTheme.typography.headlineMedium)
         }
         Row() {
             Column() {
@@ -442,7 +451,7 @@ fun MainChild(
                 ) {
                     Button(onClick = onLogClick) {
                         // TEXT MUST BE TRANSLATED
-                        Text("Log a Book")
+                        Text(stringResource(R.string.log_a_book))
                     }
                 }
                 Row(
@@ -450,7 +459,7 @@ fun MainChild(
                 ) {
                     Button(onClick = onViewLogClick) {
                         // TEXT MUST BE TRANSLATED
-                        Text("View Your Log")
+                        Text(stringResource(R.string.view_your_log))
                     }
                 }
                 Row(
@@ -458,7 +467,7 @@ fun MainChild(
                 ) {
                 Button(onClick = onBarcodeClick) {
                     // TEXT MUST BE TRANSLATED
-                    Text("Scan a Barcode")
+                    Text(stringResource(R.string.scan_a_barcode))
                 }
             }
             }
@@ -468,7 +477,7 @@ fun MainChild(
                 ) {
                     Button(onClick = onAddTBRClick) {
                         // TEXT MUST BE TRANSLATED
-                        Text("Add a Book To Your TBR")
+                        Text(stringResource(R.string.add_book_to_tbr))
                     }
                 }
                 Row(
@@ -476,7 +485,7 @@ fun MainChild(
                 ) {
                     Button(onClick = onViewTBRClick) {
                         // TEXT MUST BE TRANSLATED
-                        Text("View Your TBR List")
+                        Text(stringResource(R.string.view_tbr_list))
                     }
                 }
                 Row(
@@ -484,7 +493,7 @@ fun MainChild(
                 ) {
                     Button(onClick = onImportDataClick) {
                         // TEXT MUST BE TRANSLATED
-                        Text("Import Data")
+                        Text(stringResource(R.string.import_data))
                     }
                 }
             }
@@ -532,27 +541,27 @@ fun LogBookChild(
         )
         OutlinedTextField(
             input.rating, { onInputChange(input.copy(rating = it)) },
-            label = { Text("Rating (0–5)") },
+            label = { Text(stringResource(R.string.rating_label)) },
             isError = input.rating.isNotEmpty() && input.parsedRating == null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
             input.dateFinished, { onInputChange(input.copy(dateFinished = it)) },
-            label = { Text("Date finished (YYYY-MM-DD)") },
+            label = { Text(stringResource(R.string.date_finished_label)) },
             isError = input.parsedDate == null,
             modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
             input.notes, { onInputChange(input.copy(notes = it)) },
-            label = { Text("Notes") }, modifier = Modifier.fillMaxWidth()
+            label = { Text(stringResource(R.string.notes))}, modifier = Modifier.fillMaxWidth()
         )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(
             onClick = onSubmit,
             enabled = input.isValid,
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Log book") }
+        ) { Text(stringResource(R.string.log_book)) }
     }
 }
 
@@ -601,15 +610,174 @@ fun AddToTBRChild(
 }
 
 //Import data from a CSV file
-@Composable
-fun ImportDataScreen(){
-    ImportDataChild()
+
+
+fun parseCsvLine(line: String): List<String> {
+    val fields = mutableListOf<String>()
+    val current = StringBuilder()
+    var inQuotes = false
+    var i = 0
+    while (i < line.length) {
+        val c = line[i]
+        when {
+            c == '"' && inQuotes && i + 1 < line.length && line[i + 1] == '"' -> {
+                current.append('"'); i++
+            }
+            c == '"' -> inQuotes = !inQuotes
+            c == ',' && !inQuotes -> {
+                fields.add(current.toString()); current.clear()
+            }
+            else -> current.append(c)
+        }
+        i++
+    }
+    fields.add(current.toString())
+    return fields.map { it.trim() }
+}
+
+fun parseItems(lines: List<String>): List<Book> {
+    if (lines.isEmpty()) return emptyList()
+    val header = parseCsvLine(lines.first()).map { it.lowercase() }
+    return lines.drop(1)
+        .filter { it.isNotBlank() }
+        .mapNotNull { line ->
+            val row = parseCsvLine(line)
+            fun col(name: String) = header.indexOf(name).takeIf { it >= 0 }?.let { row.getOrNull(it) }
+            val title = col("title")?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+
+            Book(
+                title = title,
+                author = col("author").orEmpty(),
+                genre = col("genre").orEmpty(),
+                length = col("length")?.toIntOrNull(),
+                description = col("description").orEmpty(),
+                cover = ""
+            )
+        }
 }
 
 @Composable
-fun ImportDataChild(){
-    Text("Welcome to your reading destination!",style = MaterialTheme.typography.headlineMedium)
+fun ImportDataScreen() {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+
+    var parsed by remember { mutableStateOf<List<Book>>(emptyList()) }
+    var skipped by remember { mutableStateOf(0) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+
+    val picker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+
+        scope.launch {
+            busy = true
+            status = resources.getString(R.string.reading_file)
+            try {
+                val lines = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)!!
+                        .bufferedReader()
+                        .use { it.readLines() }
+                }
+                val items = parseItems(lines)
+                parsed = items
+                skipped = lines.drop(1).count { it.isNotBlank() } - items.size
+                status = null
+            } catch (e: Exception) {
+                parsed = emptyList()
+                status = resources.getString(R.string.read_file_failed, e.message)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    ImportDataChild(
+        books = parsed,
+        skippedCount = skipped,
+        status = status,
+        busy = busy,
+        onChooseFile = { picker.launch(arrayOf("*/*")) },
+        onCancel = { parsed = emptyList(); skipped = 0 },
+        onUpload = {
+            scope.launch {
+                busy = true
+                status = resources.getString(R.string.uploading)
+                try {
+                    parsed.forEach { BookRepository.addToTbr(it) }   // your function
+                    status = resources.getQuantityString(R.plurals.books_uploaded, parsed.size, parsed.size)
+                    parsed = emptyList()
+                    skipped = 0
+                } catch (e: Exception) {
+                    status = resources.getString(R.string.upload_failed, e.message)
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    )
 }
+
+@Composable
+fun ImportDataChild(
+    books: List<Book>,
+    skippedCount: Int,
+    status: String?,
+    busy: Boolean,
+    onChooseFile: () -> Unit,
+    onCancel: () -> Unit,
+    onUpload: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxSize().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Button(enabled = !busy, onClick = onChooseFile) {
+            Text(stringResource(R.string.choose_csv_file))
+        }
+
+        status?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it)
+        }
+
+        if (books.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                pluralStringResource(R.plurals.books_ready, books.size, books.size) + if (skippedCount > 0) " " + pluralStringResource(R.plurals.rows_skipped, skippedCount, skippedCount) else ""
+            )
+
+            LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                items(books) { book ->
+                    BookCard(book)
+                    HorizontalDivider()
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    enabled = !busy,
+                    onClick = onCancel
+                ) { Text(stringResource(R.string.cancel)) }
+
+                Button(
+                    enabled = !busy,
+                    onClick = onUpload
+                ) { Text(stringResource(R.string.upload_count, books.size)) }
+            }
+        }
+    }
+}
+
+
+
 
 private fun launchScanner(
     context: Context,
@@ -641,6 +809,7 @@ fun BarcodeScreen(
     onChangeInput: (String) -> Unit
 ){
     val context = LocalContext.current
+    val resources = LocalResources.current
     var isbn by rememberSaveable { mutableStateOf<String?>(null) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -655,8 +824,8 @@ fun BarcodeScreen(
                 launchScanner(
                     context = context,
                     onIsbn = { isbn = it },
-                    onNotIsbn = { message = "That doesn't look like a book barcode" },
-                    onError = { message = "Scan failed, try again" }
+                    onNotIsbn = { message = resources.getString(R.string.not_a_book_barcode)},
+                    onError = { message = resources.getString(R.string.scan_failed) }
                 )
             }
         )
@@ -679,7 +848,7 @@ fun BarcodeChild(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Button(onClick = onScanClick) { Text("Scan a book") }
+        Button(onClick = onScanClick) { Text(stringResource(R.string.scan_a_book)) }
         if (message != null) {
             Spacer(Modifier.height(16.dp))
             Text(message, color = MaterialTheme.colorScheme.error)
@@ -758,14 +927,14 @@ fun ISBNUseChild(
                 changeOutput(state.output)
                 BookCard(state.output)
             }
-            LookupState.NotFound -> Text("No book found for $isbn")
-            LookupState.Error -> Text("Lookup failed")
+            LookupState.NotFound -> Text(stringResource(R.string.no_book_found, isbn))
+            LookupState.Error -> Text(stringResource(R.string.lookup_failed))
         }
         Text(isbn)
 
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onScanAgain) { Text("Add to TBR and Scan Another") }
-        Button(onClick = onChangeBeforeScan) { Text("Modify Book Info") }
+        Button(onClick = onScanAgain) { Text(stringResource(R.string.add_to_tbr_and_scan_another)) }
+        Button(onClick = onChangeBeforeScan) { Text(stringResource(R.string.modify_book_info)) }
     }
 }
 
@@ -822,21 +991,21 @@ fun ChangeAPIOutputChild(
                 CircularProgressIndicator()
             }
         }
-        LookupState.NotFound -> Text("No book found for $isbn", Modifier.padding(16.dp))
-        LookupState.Error -> Text("Lookup failed", Modifier.padding(16.dp))
+        LookupState.NotFound -> Text(stringResource(R.string.no_book_found, isbn.orEmpty()), Modifier.padding(16.dp))
+        LookupState.Error -> Text(stringResource(R.string.lookup_failed), Modifier.padding(16.dp))
         is LookupState.Found -> {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Check the details before adding", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.check_details_before_adding), style = MaterialTheme.typography.titleMedium)
                 BookFields(input, onInputChange)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Button(
                     onClick = onSubmit,
                     enabled = input.isValid,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Add to TBR") }
+                ) { Text(stringResource(R.string.add_to_tbr)) }
             }
         }
 
@@ -915,32 +1084,32 @@ fun BookFields(
     input.title?.let {
         OutlinedTextField(
             it, { onInputChange(input.copy(title = it)) },
-            label = { Text("Title") }, modifier = fill
+            label = { Text(stringResource(R.string.field_title)) }, modifier = fill
         )
     }
     input.author?.let {
         OutlinedTextField(
             it, { onInputChange(input.copy(author = it)) },
-            label = { Text("Author") }, modifier = fill
+            label = { Text(stringResource(R.string.field_author)) }, modifier = fill
         )
     }
     OutlinedTextField(
         input.genre, { onInputChange(input.copy(genre = it)) },
-        label = { Text("Genre") }, modifier = fill
+        label = { Text(stringResource(R.string.field_genre)) }, modifier = fill
     )
     OutlinedTextField(
         input.length, { onInputChange(input.copy(length = it.filter(Char::isDigit))) },
-        label = { Text("Length (pages)") },
+        label = { Text(stringResource(R.string.field_length_pages)) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = fill
     )
     OutlinedTextField(
         input.description, { onInputChange(input.copy(description = it)) },
-        label = { Text("Description") }, modifier = fill
+        label = { Text(stringResource(R.string.field_description)) }, modifier = fill
     )
     OutlinedTextField(
         input.cover, { onInputChange(input.copy(cover = it)) },
-        label = { Text("Cover image URL") }, modifier = fill
+        label = { Text(stringResource(R.string.field_cover_url)) }, modifier = fill
     )
 }
 

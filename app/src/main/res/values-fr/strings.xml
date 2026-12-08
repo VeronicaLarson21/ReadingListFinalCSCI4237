@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Login / Register -->
+    <string name="login_title">Connexion</string>
+    <string name="login_button">Se connecter</string>
+    <string name="enter_email">Saisissez votre e-mail</string>
+    <string name="enter_password">Saisissez votre mot de passe</string>
+    <string name="confirm_password">Confirmez le mot de passe</string>
+    <string name="register">S\'inscrire</string>
+    <string name="register_and_return">S\'inscrire et revenir à la connexion</string>
+    <string name="register_title">Inscription</string>
+
+    <!-- Main screen -->
+    <string name="welcome_message">Bienvenue dans votre espace de lecture !</string>
+    <string name="log_a_book">Enregistrer un livre</string>
+    <string name="view_your_log">Voir mon journal</string>
+    <string name="scan_a_barcode">Scanner un code-barres</string>
+    <string name="add_book_to_tbr">Ajouter un livre à ma pile à lire</string>
+    <string name="view_tbr_list">Voir ma pile à lire</string>
+    <string name="import_data">Importer des données</string>
+
+    <!-- Log book / Add to TBR -->
+    <string name="rating_label">Note (0–5)</string>
+    <string name="date_finished_label">Date de fin de lecture (AAAA-MM-JJ)</string>
+    <string name="notes">Notes</string>
+    <string name="log_book">Enregistrer le livre</string>
+    <string name="add_to_tbr">Ajouter à la pile à lire</string>
+
+    <!-- Book fields -->
+    <string name="field_title">Titre</string>
+    <string name="field_author">Auteur</string>
+    <string name="field_genre">Genre</string>
+    <string name="field_length_pages">Nombre de pages</string>
+    <string name="field_description">Description</string>
+    <string name="field_cover_url">URL de l\'image de couverture</string>
+
+    <!-- Import data -->
+    <string name="choose_csv_file">Choisir un fichier CSV</string>
+    <string name="reading_file">Lecture du fichier…</string>
+    <string name="read_file_failed">Impossible de lire le fichier : %1$s</string>
+    <string name="uploading">Envoi en cours…</string>
+    <string name="upload_failed">Échec de l\'envoi : %1$s</string>
+    <string name="upload_count">Envoyer %1$d</string>
+    <string name="cancel">Annuler</string>
+    <plurals name="books_uploaded">
+        <item quantity="one">%d livre envoyé</item>
+        <item quantity="many">%d livres envoyés</item>
+        <item quantity="other">%d livres envoyés</item>
+    </plurals>
+    <plurals name="books_ready">
+        <item quantity="one">%d livre prêt</item>
+        <item quantity="many">%d livres prêts</item>
+        <item quantity="other">%d livres prêts</item>
+    </plurals>
+    <plurals name="rows_skipped">
+        <item quantity="one">(%d ligne ignorée, sans titre)</item>
+        <item quantity="many">(%d lignes ignorées, sans titre)</item>
+        <item quantity="other">(%d lignes ignorées, sans titre)</item>
+    </plurals>
+
+    <!-- Barcode scanning -->
+    <string name="scan_a_book">Scanner un livre</string>
+    <string name="not_a_book_barcode">Ce code-barres ne ressemble pas à celui d\'un livre</string>
+    <string name="scan_failed">Échec du scan, veuillez réessayer</string>
+    <string name="no_book_found">Aucun livre trouvé pour %1$s</string>
+    <string name="lookup_failed">Échec de la recherche</string>
+    <string name="add_to_tbr_and_scan_another">Ajouter à la pile à lire et scanner un autre</string>
+    <string name="modify_book_info">Modifier les informations du livre</string>
+    <string name="check_details_before_adding">Vérifiez les informations avant d\'ajouter</string>
+</resources>

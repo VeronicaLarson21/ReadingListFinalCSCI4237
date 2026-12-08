@@ -130,7 +130,7 @@ data class Book (
     val title: String?,
     val author: String?,
     val genre: String,
-    val length: Int,
+    val length: Int?,
     val description: String,
     val cover: String
 )
@@ -147,7 +147,7 @@ data class BookDB(
     val title: String? = "",
     val author: String? = "",
     val genre: String = "",
-    val length: Int = 0,
+    val length: Int? = 0,
     val description: String = "",
     val cover: String = ""
 )
@@ -167,7 +167,7 @@ fun Book.toInput() = BookInput(
     title = title,
     author = author,
     genre = genre,
-    length = if (length > 0) length.toString() else "",  // blank instead of "0" so it's obvious it needs filling in
+    length = if (length!! > 0) length.toString() else "",  // blank instead of "0" so it's obvious it needs filling in
     description = description,
     cover = cover
 )

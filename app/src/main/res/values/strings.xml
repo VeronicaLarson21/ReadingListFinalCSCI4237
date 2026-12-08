@@ -1,3 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ReadingList</string>
+    <!-- Login / Register -->
+    <string name="login_title">Login</string>
+    <string name="login_button">Login</string>
+    <string name="enter_email">Enter Email</string>
+    <string name="enter_password">Enter Password</string>
+    <string name="confirm_password">Confirm Password</string>
+    <string name="register">Register</string>
+    <string name="register_and_return">Register and return to login</string>
+    <string name="register_title">Register</string>
+
+    <!-- Main screen -->
+    <string name="welcome_message">Welcome to your reading destination!</string>
+    <string name="log_a_book">Log a Book</string>
+    <string name="view_your_log">View Your Log</string>
+    <string name="scan_a_barcode">Scan a Barcode</string>
+    <string name="add_book_to_tbr">Add a Book To Your TBR</string>
+    <string name="view_tbr_list">View Your TBR List</string>
+    <string name="import_data">Import Data</string>
+
+    <!-- Log book / Add to TBR -->
+    <string name="rating_label">Rating (0–5)</string>
+    <string name="date_finished_label">Date finished (YYYY-MM-DD)</string>
+    <string name="notes">Notes</string>
+    <string name="log_book">Log book</string>
+    <string name="add_to_tbr">Add to TBR</string>
+
+    <!-- Book fields -->
+    <string name="field_title">Title</string>
+    <string name="field_author">Author</string>
+    <string name="field_genre">Genre</string>
+    <string name="field_length_pages">Length (pages)</string>
+    <string name="field_description">Description</string>
+    <string name="field_cover_url">Cover image URL</string>
+
+    <!-- Import data -->
+    <string name="choose_csv_file">Choose CSV file</string>
+    <string name="reading_file">Reading file…</string>
+    <string name="read_file_failed">Couldn\'t read file: %1$s</string>
+    <string name="uploading">Uploading…</string>
+    <string name="upload_failed">Upload failed: %1$s</string>
+    <string name="upload_count">Upload %1$d</string>
+    <string name="cancel">Cancel</string>
+    <plurals name="books_uploaded">
+        <item quantity="one">Uploaded %d book</item>
+        <item quantity="other">Uploaded %d books</item>
+    </plurals>
+    <plurals name="books_ready">
+        <item quantity="one">%d book ready</item>
+        <item quantity="other">%d books ready</item>
+    </plurals>
+    <plurals name="rows_skipped">
+        <item quantity="one">(%d row skipped, no title)</item>
+        <item quantity="other">(%d rows skipped, no title)</item>
+    </plurals>
+
+    <!-- Barcode scanning -->
+    <string name="scan_a_book">Scan a book</string>
+    <string name="not_a_book_barcode">That doesn\'t look like a book barcode</string>
+    <string name="scan_failed">Scan failed, try again</string>
+    <string name="no_book_found">No book found for %1$s</string>
+    <string name="lookup_failed">Lookup failed</string>
+    <string name="add_to_tbr_and_scan_another">Add to TBR and Scan Another</string>
+    <string name="modify_book_info">Modify Book Info</string>
+    <string name="check_details_before_adding">Check the details before adding</string>
 </resources>
