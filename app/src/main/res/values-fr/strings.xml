@@ -10,6 +10,7 @@
     <string name="register">S\'inscrire</string>
     <string name="register_and_return">S\'inscrire et revenir à la connexion</string>
     <string name="register_title">Inscription</string>
+    <string name = "remember">Souviens-toi de Moi</string>
 
     <!-- Main screen -->
     <string name="welcome_message">Bienvenue dans votre espace de lecture !</string>

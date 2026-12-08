@@ -238,7 +238,7 @@ fun LoginChild(
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Remember me")
+            Text(stringResource(R.string.remember))
             Switch(
                 checked = showSaved,
                 onCheckedChange = {onCheckChng(it)}

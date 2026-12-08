@@ -10,6 +10,7 @@
     <string name="register">Register</string>
     <string name="register_and_return">Register and return to login</string>
     <string name="register_title">Register</string>
+    <string name = "remember"> Remember Me</string>
 
     <!-- Main screen -->
     <string name="welcome_message">Welcome to your reading destination!</string>
