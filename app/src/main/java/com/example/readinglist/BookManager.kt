@@ -74,7 +74,7 @@ class BookManager {
 
             length = jsonInit.optInt("number_of_pages")
             coverKey = jsonInit.optJSONArray("covers")?.optString(0)
-            cover = if(coverKey != "null") {
+            cover = if(coverKey != "null" && coverKey != null) {
                 "https://covers.openlibrary.org/b/id/$coverKey-L.jpg"
             } else{
                 ""
