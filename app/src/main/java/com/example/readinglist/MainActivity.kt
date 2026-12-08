@@ -163,7 +163,7 @@ fun AppNavigationScreen() {
             "changeAPIOutputScreen/{isbn}",
             arguments = listOf(navArgument("isbn"){type =NavType.StringType})
         ){ entry ->
-            val isbn = entry.arguments?.getString("isbn".orEmpty())
+            val isbn = entry.arguments?.getString("isbn").orEmpty()
             ChangeAPIOutputScreen(isbn,{navController.navigate("barcodeScan")})
         }
 
@@ -180,19 +180,19 @@ fun LoginScreen(
     val prefs = remember {context.getSharedPreferences("savedVals",Context.MODE_PRIVATE)}
     val usrname = prefs.getString("username","") ?: ""
     val password = prefs.getString("password","") ?: ""
-
+    var error by remember { mutableStateOf<String?>(null) }
     val emailState = rememberTextFieldState(usrname)
     val passwordState = rememberTextFieldState(password)
     var isLoading by remember {mutableStateOf(false)}
     val scope = rememberCoroutineScope()
-    val isFormValid = emailState.text.toString().isNotBlank() && emailState.text.toString().isNotBlank() && !isLoading
+    val isFormValid = emailState.text.toString().isNotBlank() && passwordState.text.toString().isNotBlank() && !isLoading
     var showSaved by remember { mutableStateOf(prefs.getBoolean("remember",true)) }
     fun loadUpdate(x: Boolean){
         isLoading = x
     }
 
 
-    LoginChild(emailState,passwordState,onLoginClick,onSignUpClick,isLoading,::loadUpdate,scope,prefs,isFormValid,showSaved, onCheckChng = { on ->
+    LoginChild(error, onError={error=it},emailState,passwordState,onLoginClick,onSignUpClick,isLoading,::loadUpdate,scope,prefs,isFormValid,showSaved, onCheckChng = { on ->
         showSaved = on
         prefs.edit { putBoolean("remember", on) }
         emailState.setTextAndPlaceCursorAtEnd(if (on) usrname else "")
@@ -204,6 +204,8 @@ fun LoginScreen(
 
 @Composable
 fun LoginChild(
+    error: String?,
+    onError: (String?) -> Unit,
     emailState: TextFieldState,
     passwordState: TextFieldState,
     onLoginClick: () -> Unit,
@@ -268,13 +270,16 @@ fun LoginChild(
             //TEXT MUST BE TRANSLATED
             Button(onClick = {
                 loadingUpdate(true)
+                onError(null)
                 scope.launch {
                     try{
                         val cleanEmail = emailState.text.toString().trim()
                         AuthRepository.login(cleanEmail,passwordState.text.toString())
                         onLoginClick()
-                    } catch(e: Exception){
+                    } catch(e: CancellationException) {
                         throw e
+                    }catch (e: Exception){
+                        onError(e.localizedMessage ?: "Login failed")
                     } finally{
                         loadingUpdate(false)
                     }
@@ -297,6 +302,11 @@ fun LoginChild(
             }, modifier = Modifier.fillMaxWidth()
             ) { Text(stringResource(R.string.register), fontSize = 35.sp) }
         }
+        Row(){
+            error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error)
+            }
+        }
     }
 }
 @Composable
@@ -312,16 +322,18 @@ fun SignUpScreen(
     val scope = rememberCoroutineScope()
     val confirmPass = passwordState.text.toString() == confirmPasswordState.text.toString()
     val isFormValid = emailState.text.toString().isNotBlank() && passwordState.text.toString().isNotBlank() && !isLoading && confirmPass
-
+    var error by remember { mutableStateOf<String?>(null) }
     fun loadUpdate(x: Boolean){
         isLoading = x
     }
 
-    SignUpChild(onSignUpClick,emailState,passwordState,confirmPasswordState,isLoading,::loadUpdate,scope,prefs,isFormValid)
+    SignUpChild(error, onError={error=it},onSignUpClick,emailState,passwordState,confirmPasswordState,isLoading,::loadUpdate,scope,prefs,isFormValid)
 }
 
 @Composable
 fun SignUpChild(
+    error: String?,
+    onError: (String?) -> Unit,
     onSignUpClick: () -> Unit,
     emailState: TextFieldState,
     passwordState: TextFieldState,
@@ -396,9 +408,15 @@ fun SignUpChild(
             )
         }
         Row(){
+            if(isLoading){
+                CircularProgressIndicator()
+            }
+        }
+        Row(){
             //TEXT MUST BE TRANSLATED
             Button(onClick = {
                 loadingUpdate(true)
+                onError(null)
                 scope.launch {
                     try{
                         val cleanEmail = emailState.text.toString().trim()
@@ -406,9 +424,11 @@ fun SignUpChild(
                         prefs.edit{putString("username", cleanEmail)}
                         prefs.edit{putString("password",passwordState.text.toString())}
                         onSignUpClick()
-                    } catch(e: Exception){
+                    }catch(e: CancellationException) {
                         throw e
-                    } finally{
+                    }catch (e: Exception){
+                        onError(e.localizedMessage ?: "Sign up failed")
+                    }finally{
                         loadingUpdate(false)
                     }
                 }
@@ -416,10 +436,11 @@ fun SignUpChild(
             ) { Text(stringResource(R.string.register_and_return), fontSize = 25.sp) }
         }
         Row(){
-            if(isLoading){
-                CircularProgressIndicator()
+            error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error)
             }
         }
+
 
     }
 }
@@ -1132,4 +1153,3 @@ fun BookFields(
         label = { Text(stringResource(R.string.field_cover_url)) }, modifier = fill
     )
 }
-

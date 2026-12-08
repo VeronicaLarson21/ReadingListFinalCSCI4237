@@ -28,18 +28,19 @@ object BookRepository{
 
 
     fun observeTbr(): Flow<List<Book>> =
-        observeList(userRef("tbr")) { it.getValue(BookDB::class.java)?.toBook() }
+        observeList("tbr") { it.getValue(BookDB::class.java)?.toBook() }
 
     fun observeLoggedBooks(): Flow<List<LoggedBook>> =
-        observeList(userRef("logged")) { it.getValue(LoggedBookDB::class.java)?.toLoggedBook() }
+        observeList("logged") { it.getValue(LoggedBookDB::class.java)?.toLoggedBook() }
 
     private fun <T> observeList(
-        ref: DatabaseReference,
+        child: String,
         map: (DataSnapshot) -> T?
     ): Flow<List<T>> = callbackFlow {
+        val ref = userRef(child)
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                trySend(snapshot.children.mapNotNull(map))
+                trySend(snapshot.children.mapNotNull { runCatching { map(it) }.getOrNull() })
             }
             override fun onCancelled(error: DatabaseError) {
                 close(error.toException())

@@ -56,15 +56,18 @@ class BookManager {
         if (responseInit.isSuccessful && !responseInitBody.isNullOrEmpty()){
             val jsonInit= JSONObject(responseInitBody)
             val authorKey = jsonInit.optJSONArray("authors")?.optJSONObject(0)?.optString("key")
-            val requestAuthor= Request.Builder()
-                .url(url = "https://openlibrary.org$authorKey.json")
-                .get()
-                .build()
-            val responseAuthor: Response = okHttpClient.newCall(requestAuthor).execute()
-            val responseAuthorBody = responseAuthor.body.string()
-            if(responseAuthor.isSuccessful && !responseAuthorBody.isNullOrEmpty()) {
-                val jsonAuthor = JSONObject(responseAuthorBody)
-                author=jsonAuthor.optString("personal_name").ifEmpty{jsonAuthor.optString("name")}
+            if(authorKey != null) {
+                val requestAuthor= Request.Builder()
+                    .url(url = "https://openlibrary.org$authorKey.json")
+                    .get()
+                    .build()
+                val responseAuthor: Response = okHttpClient.newCall(requestAuthor).execute()
+                val responseAuthorBody = responseAuthor.body.string()
+                if (responseAuthor.isSuccessful && !responseAuthorBody.isNullOrEmpty()) {
+                    val jsonAuthor = JSONObject(responseAuthorBody)
+                    author = jsonAuthor.optString("personal_name")
+                        .ifEmpty { jsonAuthor.optString("name") }
+                }
             }
 
             title=jsonInit.optString("title").ifEmpty { jsonInit.optString("work_title") }
@@ -131,7 +134,7 @@ fun Book.toInput() = BookInput(
     title = title,
     author = author,
     genre = genre,
-    length = if (length!! > 0) length.toString() else "",  // blank instead of "0" so it's obvious it needs filling in
+    length = if ((length ?: 0) > 0) length.toString() else "",  // blank instead of "0" so it's obvious it needs filling in
     description = description,
     cover = cover
 )
