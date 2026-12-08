@@ -71,7 +71,11 @@ class BookManager {
 
             length = jsonInit.optInt("number_of_pages")
             coverKey = jsonInit.optJSONArray("covers")?.optString(0)
-            cover = "https://covers.openlibrary.org/b/id/$coverKey-L.jpg"
+            cover = if(coverKey != "null") {
+                "https://covers.openlibrary.org/b/id/$coverKey-L.jpg"
+            } else{
+                ""
+            }
 
             val output = Book(title, author, "", length, "", cover)
 
@@ -82,47 +86,7 @@ class BookManager {
             return@withContext dummyOutput
         }
     }
-    suspend fun retrieveSearch(
-        query: String?
-    ): List<Book> = withContext(Dispatchers.IO)
-    {
-
-        val dummyOutput = Book("","","",0,"","")
-        val requestInit= Request.Builder()
-            .url(url = "https://openlibrary.org/search.json?q=$query")
-            .get()
-            .build()
-
-        val responseInit: Response = okHttpClient.newCall(requestInit).execute()
-        val responseInitBody= responseInit.body.string()
-        if (responseInit.isSuccessful && !responseInitBody.isNullOrEmpty()){
-            val jsonInit= JSONObject(responseInitBody)
-            val books = mutableListOf<Book>()
-            val docs = jsonInit.getJSONArray("docs")
-            val numFound  = jsonInit.getInt("numFound")
-            var count = 0
-            count = if(numFound>=10){
-                10
-            }else{
-                numFound
-            }
-            for(i in 0..count){
-                val currDoc = docs.getJSONObject(i)
-                val title: String? = currDoc.optString("title")
-                val author: String? = currDoc.optString("author_name")
-                val book = Book(title,author,"",0,"","")
-                books.add(book)
-            }
-
-
-
-
-            return@withContext books
-        }else{
-            return@withContext listOf()
-        }
     }
-}
 
 
 
@@ -341,9 +305,6 @@ fun LoggedBookCard(
                         fontSize = 12.sp
                     )
                 }
-//                    val rating: Double,
-//                    val notes: String,
-//                    val dateFinished: LocalDate
                 if(loggedbook.rating != -1.0){
                     Text(
                         text = loggedbook.rating.toString(),
@@ -352,7 +313,7 @@ fun LoggedBookCard(
                 }
                 if(loggedbook.notes != "null"){
                     Text(
-                        text = loggedbook.rating.toString(),
+                        text = loggedbook.notes,
                         fontSize = 12.sp
                     )
                 }

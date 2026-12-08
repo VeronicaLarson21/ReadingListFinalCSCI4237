@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,9 +39,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,10 +56,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -75,18 +84,20 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             ReadingListTheme {
-                AppNavigationScreen()
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    AppNavigationScreen()
+                }
             }
         }
     }
 }
+
 
 @Composable
 fun AppNavigationScreen() {
@@ -169,17 +180,25 @@ fun LoginScreen(
     val prefs = remember {context.getSharedPreferences("savedVals",Context.MODE_PRIVATE)}
     val usrname = prefs.getString("username","") ?: ""
     val password = prefs.getString("password","") ?: ""
+
     val emailState = rememberTextFieldState(usrname)
     val passwordState = rememberTextFieldState(password)
     var isLoading by remember {mutableStateOf(false)}
     val scope = rememberCoroutineScope()
     val isFormValid = emailState.text.toString().isNotBlank() && emailState.text.toString().isNotBlank() && !isLoading
-
+    var showSaved by remember { mutableStateOf(prefs.getBoolean("remember",true)) }
     fun loadUpdate(x: Boolean){
         isLoading = x
     }
 
-    LoginChild(emailState,passwordState,onLoginClick,onSignUpClick,isLoading,::loadUpdate,scope,prefs,isFormValid)
+
+    LoginChild(emailState,passwordState,onLoginClick,onSignUpClick,isLoading,::loadUpdate,scope,prefs,isFormValid,showSaved, onCheckChng = { on ->
+        showSaved = on
+        prefs.edit { putBoolean("remember", on) }
+        emailState.setTextAndPlaceCursorAtEnd(if (on) usrname else "")
+        passwordState.setTextAndPlaceCursorAtEnd(if (on) password else "")
+        }
+    )
 }
 
 
@@ -193,7 +212,9 @@ fun LoginChild(
     loadingUpdate: (Boolean) -> Unit,
     scope: CoroutineScope,
     prefs: SharedPreferences,
-    isFormValid: Boolean
+    isFormValid: Boolean,
+    showSaved: Boolean,
+    onCheckChng: (Boolean) -> Unit
 ){
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -201,7 +222,7 @@ fun LoginChild(
         horizontalAlignment = Alignment.CenterHorizontally) {
         Row() {
             // TEXT MUST BE TRANSLATED
-            Text(stringResource(R.string.login_title), fontSize = 40.sp)
+            Text(stringResource(R.string.login_title), fontSize = 40.sp,fontWeight= FontWeight.Bold)
         }
         Row() {
             Spacer(modifier = Modifier.height(20.dp))
@@ -214,8 +235,12 @@ fun LoginChild(
                 placeholder = { Text(stringResource(R.string.enter_email)) }
             )
         }
-        Row() {
-            Spacer(modifier = Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Remember me")
+            Switch(
+                checked = showSaved,
+                onCheckedChange = {onCheckChng(it)}
+            )
         }
         Row {
             // TEXT MUST BE TRANSLATED
@@ -262,18 +287,15 @@ fun LoginChild(
                 CircularProgressIndicator()
             }
         }
+        Row() {
+            Spacer(modifier = Modifier.height(10.dp))
+        }
         Row(){
             //TEXT MUST BE TRANSLATED
             Button(onClick = {
                 onSignUpClick()
-            }
+            }, modifier = Modifier.fillMaxWidth()
             ) { Text(stringResource(R.string.register), fontSize = 35.sp) }
-        }
-        //REMOVE AT END
-        Row(){
-            Button(onClick={onLoginClick()}){
-                Text("Lazy Dev Button")
-            }
         }
     }
 }
@@ -316,10 +338,10 @@ fun SignUpChild(
         horizontalAlignment = Alignment.CenterHorizontally) {
         Row() {
             // TEXT MUST BE TRANSLATED
-            Text(stringResource(R.string.register_title), fontSize = 40.sp)
+            Text(stringResource(R.string.register_title), fontSize = 40.sp, fontWeight = FontWeight.Bold)
         }
         Row() {
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(10.dp))
         }
         Row() {
             // TEXT MUST BE TRANSLATED
@@ -338,8 +360,6 @@ fun SignUpChild(
             BasicSecureTextField(
                 state = passwordState,
                 textObfuscationMode = TextObfuscationMode.RevealLastTyped,
-                modifier = Modifier
-                    .padding(6.dp),
                 decorator = { innerTextField ->
                     TextFieldDefaults.DecorationBox(
                         value = passwordState.text.toString(),
@@ -360,8 +380,6 @@ fun SignUpChild(
             BasicSecureTextField(
                 state = confirmPasswordState,
                 textObfuscationMode = TextObfuscationMode.RevealLastTyped,
-                modifier = Modifier
-                    .padding(6.dp),
                 decorator = { innerTextField ->
                     TextFieldDefaults.DecorationBox(
                         value = confirmPasswordState.text.toString(),
@@ -395,7 +413,7 @@ fun SignUpChild(
                     }
                 }
             }, enabled = isFormValid, modifier = Modifier.fillMaxWidth()
-            ) { Text(stringResource(R.string.register_and_return), fontSize = 35.sp) }
+            ) { Text(stringResource(R.string.register_and_return), fontSize = 25.sp) }
         }
         Row(){
             if(isLoading){
@@ -436,13 +454,16 @@ fun MainChild(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(){
             // TEXT MUST BE TRANSLATED
-            Text(stringResource(R.string.welcome_message),style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.welcome_message), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        }
+        Row(){
+            Spacer(modifier = Modifier.height(10.dp))
         }
         Row() {
             Column() {
@@ -451,7 +472,7 @@ fun MainChild(
                 ) {
                     Button(onClick = onLogClick) {
                         // TEXT MUST BE TRANSLATED
-                        Text(stringResource(R.string.log_a_book))
+                        Text(stringResource(R.string.log_a_book), fontSize = 15.sp)
                     }
                 }
                 Row(
@@ -459,7 +480,7 @@ fun MainChild(
                 ) {
                     Button(onClick = onViewLogClick) {
                         // TEXT MUST BE TRANSLATED
-                        Text(stringResource(R.string.view_your_log))
+                        Text(stringResource(R.string.view_your_log), fontSize = 15.sp)
                     }
                 }
                 Row(
@@ -467,7 +488,7 @@ fun MainChild(
                 ) {
                 Button(onClick = onBarcodeClick) {
                     // TEXT MUST BE TRANSLATED
-                    Text(stringResource(R.string.scan_a_barcode))
+                    Text(stringResource(R.string.scan_a_barcode), fontSize = 15.sp)
                 }
             }
             }
@@ -477,7 +498,7 @@ fun MainChild(
                 ) {
                     Button(onClick = onAddTBRClick) {
                         // TEXT MUST BE TRANSLATED
-                        Text(stringResource(R.string.add_book_to_tbr))
+                        Text(stringResource(R.string.add_book_to_tbr), fontSize = 15.sp)
                     }
                 }
                 Row(
@@ -485,7 +506,7 @@ fun MainChild(
                 ) {
                     Button(onClick = onViewTBRClick) {
                         // TEXT MUST BE TRANSLATED
-                        Text(stringResource(R.string.view_tbr_list))
+                        Text(stringResource(R.string.view_tbr_list), fontSize = 15.sp)
                     }
                 }
                 Row(
@@ -493,7 +514,7 @@ fun MainChild(
                 ) {
                     Button(onClick = onImportDataClick) {
                         // TEXT MUST BE TRANSLATED
-                        Text(stringResource(R.string.import_data))
+                        Text(stringResource(R.string.import_data), fontSize = 15.sp)
                     }
                 }
             }
@@ -734,10 +755,11 @@ fun ImportDataChild(
 ) {
     Column(
         modifier = modifier.fillMaxSize().padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Button(enabled = !busy, onClick = onChooseFile) {
-            Text(stringResource(R.string.choose_csv_file))
+        Button(enabled = !busy, onClick = onChooseFile, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.choose_csv_file), fontSize = 30.sp)
         }
 
         status?.let {
@@ -765,12 +787,12 @@ fun ImportDataChild(
                 OutlinedButton(
                     enabled = !busy,
                     onClick = onCancel
-                ) { Text(stringResource(R.string.cancel)) }
+                ) { Text(stringResource(R.string.cancel), fontSize = 25.sp) }
 
                 Button(
                     enabled = !busy,
                     onClick = onUpload
-                ) { Text(stringResource(R.string.upload_count, books.size)) }
+                ) { Text(stringResource(R.string.upload_count, books.size), fontSize = 25.sp) }
             }
         }
     }
@@ -848,7 +870,7 @@ fun BarcodeChild(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Button(onClick = onScanClick) { Text(stringResource(R.string.scan_a_book)) }
+        Button(onClick = onScanClick) { Text(stringResource(R.string.scan_a_book), fontSize = 30.sp) }
         if (message != null) {
             Spacer(Modifier.height(16.dp))
             Text(message, color = MaterialTheme.colorScheme.error)
@@ -933,8 +955,8 @@ fun ISBNUseChild(
         Text(isbn)
 
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onScanAgain) { Text(stringResource(R.string.add_to_tbr_and_scan_another)) }
-        Button(onClick = onChangeBeforeScan) { Text(stringResource(R.string.modify_book_info)) }
+        Button(onClick = onScanAgain) { Text(stringResource(R.string.add_to_tbr_and_scan_another), fontSize = 20.sp) }
+        Button(onClick = onChangeBeforeScan) { Text(stringResource(R.string.modify_book_info), fontSize = 25.sp) }
     }
 }
 
@@ -1005,7 +1027,7 @@ fun ChangeAPIOutputChild(
                     onClick = onSubmit,
                     enabled = input.isValid,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(R.string.add_to_tbr)) }
+                ) { Text(stringResource(R.string.add_to_tbr), fontSize = 25.sp) }
             }
         }
 
@@ -1037,9 +1059,8 @@ fun ViewTBRChild(
             BookCard(
                 book = currentBook,
                 modifier=Modifier
-                    .padding(10.dp)
-                    .width(240.dp)
                     .fillMaxHeight()
+                    .fillMaxWidth()
             )
         }
     }
@@ -1066,9 +1087,8 @@ fun ViewLoggedChild(
             LoggedBookCard(
                 loggedbook = currentBook,
                 modifier=Modifier
-                    .padding(10.dp)
-                    .width(240.dp)
                     .fillMaxHeight()
+                    .fillMaxWidth()
             )
         }
     }

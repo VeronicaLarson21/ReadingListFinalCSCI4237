@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name = "app_name">Reading List</string>
     <!-- Login / Register -->
     <string name="login_title">Login</string>
     <string name="login_button">Login</string>
@@ -15,8 +16,8 @@
     <string name="log_a_book">Log a Book</string>
     <string name="view_your_log">View Your Log</string>
     <string name="scan_a_barcode">Scan a Barcode</string>
-    <string name="add_book_to_tbr">Add a Book To Your TBR</string>
-    <string name="view_tbr_list">View Your TBR List</string>
+    <string name="add_book_to_tbr">Add To TBR</string>
+    <string name="view_tbr_list">View TBR List</string>
     <string name="import_data">Import Data</string>
 
     <!-- Log book / Add to TBR -->

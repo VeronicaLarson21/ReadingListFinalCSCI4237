@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Login / Register -->
+    <string name = "app_name">Liste de Lecture</string>
     <string name="login_title">Connexion</string>
     <string name="login_button">Se connecter</string>
     <string name="enter_email">Saisissez votre e-mail</string>
@@ -15,8 +16,8 @@
     <string name="log_a_book">Enregistrer un livre</string>
     <string name="view_your_log">Voir mon journal</string>
     <string name="scan_a_barcode">Scanner un code-barres</string>
-    <string name="add_book_to_tbr">Ajouter un livre à ma pile à lire</string>
-    <string name="view_tbr_list">Voir ma pile à lire</string>
+    <string name="add_book_to_tbr">Ajouter à pile à lire</string>
+    <string name="view_tbr_list">Voir à lire</string>
     <string name="import_data">Importer des données</string>
 
     <!-- Log book / Add to TBR -->
